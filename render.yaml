@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: mayju-wears
+    runtime: node
+    plan: starter            # a saved disk needs a paid plan (~$7/month)
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/settings
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: ADMIN_PASSWORD
+        sync: false          # Render asks you to type it in
+      - key: PUBLIC_URL
+        sync: false          # e.g. https://mayju-wears.onrender.com
+    disk:
+      name: mayju-data
+      mountPath: /var/data
+      sizeGB: 1

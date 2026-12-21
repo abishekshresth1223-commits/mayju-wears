@@ -1,0 +1,19 @@
+{
+  "name": "mayju-wears",
+  "version": "1.0.0",
+  "description": "Mayju Wears online clothing store — storefront, admin panel, eSewa / Khalti / bank transfer checkout",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "express": "^4.22.3",
+    "multer": "^2.5.0"
+  }
+}
