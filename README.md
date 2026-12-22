@@ -41,7 +41,7 @@ Fill in your bank details and upload your Fonepay / bank QR in Settings. Custome
 
 ## Putting it online for free (Render + Supabase, no card)
 
-1. **Supabase** (stores products, orders and photos): sign up at supabase.com, click **New project**, pick region **Singapore** (or Mumbai), and wait until it's ready. Open **Project Settings → API** and copy the **Project URL** and the **service_role** key (click Reveal). Never share the service_role key: it controls your storage. You don't need to create any tables or buckets. The shop sets itself up on the first start.
+1. **Supabase** (stores products, orders and photos): sign up at supabase.com, click **New project**, pick region **Singapore** (or Mumbai), and wait until it's ready. Open **Project Settings → API** and copy the **Project URL**. Then open **API Keys** and copy the **secret key** (`sb_secret_…`, click Reveal). Older projects show a **service_role** key instead, which works too. Never share this key: it controls your storage. You don't need to create any tables or buckets. The shop sets itself up on the first start.
 2. **Render** (runs the shop): sign up at render.com with GitHub, click **New → Blueprint**, pick this repository, fill in the four values it asks for (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_PASSWORD`, `PUBLIC_URL` = `https://mayju-wears.onrender.com`) and click **Apply**.
 3. **Keep it awake (optional, recommended):** the free Render plan sleeps after 15 minutes without visitors, so the next visitor waits about a minute. A free monitor at uptimerobot.com checking `https://YOUR-SITE.onrender.com/api/health` every 5 minutes stops that.
 

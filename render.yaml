@@ -13,7 +13,7 @@ services:
       - key: SUPABASE_URL
         sync: false          # from Supabase: Project Settings → API → Project URL
       - key: SUPABASE_SERVICE_KEY
-        sync: false          # from Supabase: Project Settings → API → service_role key (keep secret!)
+        sync: false          # from Supabase: Project Settings → API → secret key sb_secret_... or service_role key (keep secret!)
       - key: ADMIN_PASSWORD
         sync: false          # your password for /admin
       - key: PUBLIC_URL
