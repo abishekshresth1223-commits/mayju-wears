@@ -39,22 +39,22 @@ Fill in your bank details and upload your Fonepay / bank QR in Settings. Custome
 
 > Payment results are always checked on the server (eSewa signature + status API, Khalti lookup API), so a customer can't fake a successful payment from their browser.
 
-## Putting it online
+## Putting it online for free (Render + Supabase, no card)
 
-This is a Node.js app that saves its data to disk, so it needs a host with a **persistent disk**:
+1. **Supabase** (stores products, orders and photos): sign up at supabase.com, click **New project**, pick region **Singapore** (or Mumbai), and wait until it's ready. Open **Project Settings → API** and copy the **Project URL** and the **service_role** key (click Reveal). Never share the service_role key: it controls your storage. You don't need to create any tables or buckets. The shop sets itself up on the first start.
+2. **Render** (runs the shop): sign up at render.com with GitHub, click **New → Blueprint**, pick this repository, fill in the four values it asks for (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_PASSWORD`, `PUBLIC_URL` = `https://mayju-wears.onrender.com`) and click **Apply**.
+3. **Keep it awake (optional, recommended):** the free Render plan sleeps after 15 minutes without visitors, so the next visitor waits about a minute. A free monitor at uptimerobot.com checking `https://YOUR-SITE.onrender.com/api/health` every 5 minutes stops that.
 
-- **VPS** (e.g. a Nepali host, DigitalOcean, Hetzner): `npm install`, `npm start` behind Nginx with HTTPS, kept running with `pm2`. Data lives in `./data` — back it up.
-- **Render**: New → Web Service → start command `npm start`, add a **Disk** mounted at `/var/data` and set `DATA_DIR=/var/data`.
-- **Railway**: deploy the repo, add a **Volume** mounted at `/data`, set `DATA_DIR=/data`.
+Storage is picked automatically: with `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` set it uses Supabase; without them it saves to the `data/` folder (good for your own computer or a VPS, see `deploy/oracle-setup.sh`).
 
-Always set `PUBLIC_URL` to your real https address — eSewa and Khalti redirect customers back to it.
+Customers' bank-transfer screenshots are kept private. Only someone logged in to /admin can open them.
 
 ## Files
 
 ```
 server.js            API, admin auth, orders, stock, payment callbacks
 lib/payments.js      eSewa ePay v2 + Khalti ePayment integration
-lib/db.js            JSON file storage (data/*.json + data/uploads/)
+lib/db.js            storage: Supabase (cloud) or local files in data/
 lib/seed.js          starter products and settings created on first run
 public/              storefront (index.html, assets/store.js, assets/store.css)
 public/admin/        admin panel

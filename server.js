@@ -39,13 +39,7 @@ function publicProduct(p) {
 
 // ---------------------------------------------------------------- uploads
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: db.UPLOAD_DIR,
-    filename: (req, f, cb) => {
-      const ext = (path.extname(f.originalname) || '.jpg').toLowerCase().replace(/[^.a-z0-9]/g, '');
-      cb(null, `${Date.now()}-${db.id(6)}${ext}`);
-    },
-  }),
+  storage: multer.memoryStorage(), // saved to Supabase or the local disk by lib/db.js
   limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (req, f, cb) =>
     /^image\/(jpeg|png|webp|gif|avif)$/.test(f.mimetype) ? cb(null, true) : cb(new Error('Only image files are allowed')),
@@ -163,6 +157,12 @@ function markPaid(order, info) {
 // ---------------------------------------------------------------- public store API
 app.get('/api/settings', (req, res) => res.json(publicSettings()));
 
+// For uptime monitors (keeps a free Render service awake).
+app.get('/api/health', (req, res) => {
+  db.keepAlive();
+  res.json({ ok: true, storage: db.cloud ? 'supabase' : 'local' });
+});
+
 app.get('/api/products', (req, res) => {
   res.json(products().filter((p) => p.active).map(publicProduct));
 });
@@ -195,6 +195,9 @@ app.post('/api/orders', upload.single('paymentProof'), async (req, res) => {
     if (!customer.name || !customer.address || !customer.city) return res.status(400).json({ error: 'Please fill in your name and full address' });
     if (!/^(\+?977)?9\d{9}$/.test(customer.phone)) return res.status(400).json({ error: 'Please enter a valid Nepali mobile number (98XXXXXXXX)' });
     if (method === 'bank' && !req.file) return res.status(400).json({ error: 'Please upload a screenshot of your bank transfer' });
+    // Save the screenshot first: everything after this point runs without pausing, so two
+    // customers can never buy the same last piece.
+    const proof = req.file ? await db.saveProof(req.file.buffer, req.file.mimetype) : '';
 
     // Validate cart against live prices and stock.
     const list = products();
@@ -245,7 +248,7 @@ app.post('/api/orders', upload.single('paymentProof'), async (req, res) => {
       payment: {
         method,
         reference: str(body.bankReference, 80),
-        proof: req.file ? '/uploads/' + req.file.filename : '',
+        proof,
       },
       stockReserved: true,
       viewToken: db.id(16),
@@ -438,9 +441,23 @@ admin.delete('/products/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-admin.post('/upload', upload.single('image'), (req, res) => {
+admin.post('/upload', upload.single('image'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No image' });
-  res.json({ url: '/uploads/' + req.file.filename });
+  try {
+    res.json({ url: await db.saveImage(req.file.buffer, req.file.mimetype) });
+  } catch (e) {
+    console.error(e.message);
+    res.status(502).json({ error: 'Could not save the image. Please try again.' });
+  }
+});
+
+admin.get('/proof/:name', async (req, res) => {
+  const buf = await db.readProof(req.params.name).catch(() => null);
+  if (!buf) return res.status(404).send('Not found');
+  const ext = req.params.name.split('.').pop();
+  res.type({ jpg: 'jpeg', png: 'png', webp: 'webp', gif: 'gif', avif: 'avif' }[ext] ? 'image/' + ({ jpg: 'jpeg' }[ext] || ext) : 'application/octet-stream');
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.send(buf);
 });
 
 admin.get('/orders', (req, res) => {
@@ -510,8 +527,25 @@ app.use((err, req, res, next) => {
   res.status(400).json({ error: err.message || 'Bad request' });
 });
 
-auth(); // make sure the admin password exists
-app.listen(PORT, () => {
-  console.log(`\n  Mayju Wears is running:  http://localhost:${PORT}`);
-  console.log(`  Admin panel:             http://localhost:${PORT}/admin\n`);
-});
+(async () => {
+  try {
+    await db.init();
+  } catch (e) {
+    console.error('\n  Could not open storage:', e.message);
+    console.error('  Check SUPABASE_URL and SUPABASE_SERVICE_KEY.\n');
+    process.exit(1);
+  }
+  auth(); // make sure the admin password exists
+  const server = app.listen(PORT, () => {
+    console.log(`\n  Mayju Wears is running:  http://localhost:${PORT}`);
+    console.log(`  Admin panel:             http://localhost:${PORT}/admin\n`);
+  });
+  // Free hosts stop the app when it is idle: finish saving before exiting.
+  for (const sig of ['SIGTERM', 'SIGINT']) {
+    process.on(sig, async () => {
+      server.close();
+      await db.flush();
+      process.exit(0);
+    });
+  }
+})();

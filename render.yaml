@@ -1,19 +1,20 @@
+# Render free plan. Data and photos are stored in Supabase (free), because a free
+# Render service loses its own files every time it restarts.
 services:
   - type: web
     name: mayju-wears
     runtime: node
-    plan: starter            # a saved disk needs a paid plan (~$7/month)
+    plan: free
+    region: singapore        # closest Render region to Nepal
     buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/settings
+    healthCheckPath: /api/health
     envVars:
-      - key: DATA_DIR
-        value: /var/data
+      - key: SUPABASE_URL
+        sync: false          # from Supabase: Project Settings → API → Project URL
+      - key: SUPABASE_SERVICE_KEY
+        sync: false          # from Supabase: Project Settings → API → service_role key (keep secret!)
       - key: ADMIN_PASSWORD
-        sync: false          # Render asks you to type it in
+        sync: false          # your password for /admin
       - key: PUBLIC_URL
         sync: false          # e.g. https://mayju-wears.onrender.com
-    disk:
-      name: mayju-data
-      mountPath: /var/data
-      sizeGB: 1
